@@ -12,7 +12,7 @@ Instances move in and out through the formats the field uses: DIMACS CNF for SAT
 
 People learning and teaching algorithmic problem solving: students meeting NP-hardness for the first time, teachers who want runnable examples for a class, and self-learners who want to watch brute force hit a wall and then see a smarter algorithm push the wall back. The PyPI classifiers name `Intended Audience :: Education` and `Topic :: Education`.
 
-A second audience is anyone who wants a comparison they can rerun: the benchmark table says whether each answer was proven or is a heuristic guess, and one command regenerates it on their own machine.
+A second audience is anyone who wants a comparison they can rerun: the benchmark table says what backs each answer (a checked satisfying assignment, a solver's own verdict, or nothing), and one command regenerates it on their own machine.
 
 ## Measured state, 15 December 2026
 
@@ -42,11 +42,11 @@ Everything below comes from scripts in `benchmarks/` and can be reproduced on yo
 Against the solvers people already use, on the same instances and the same machine:
 
 - Pigeonhole PHP(8,7), 56 variables, unsatisfiable: np-lab DPLL 0.186 s, np-lab CDCL 0.613 s, MiniSat 2.2 0.024 s, Glucose 4 0.068 s. The compiled solvers are 8 to 25 times faster here, which is what you would expect from C with better data structures.
-- Random 3-SAT at 4.3 clauses per variable, 100 variables: np-lab CDCL 0.013 s and DPLL 0.107 s, against under a millisecond for MiniSat and Glucose. Every answer is proven on both sides.
-- Euclidean TSP, 30 cities: OR-tools CP-SAT proves the optimal tour of 449 in 0.917 s. np-lab's 2-opt reaches 471 (4.9% above the optimum) and nearest neighbour 534 (18.9%), neither proven.
-- Euclidean TSP, 50 cities: CP-SAT hits its 5 s limit at 542 and the table marks it *not proven*; 2-opt reaches 552. WalkSAT reports `unknown` rather than UNSAT on the unsatisfiable instances, because an incomplete search proves nothing.
+- Random 3-SAT at 4.3 clauses per variable, 100 variables: np-lab CDCL 0.013 s and DPLL 0.107 s, against under a millisecond for MiniSat and Glucose. Every SAT answer there is an assignment checked against the formula, on both sides.
+- Euclidean TSP, 30 cities: OR-tools CP-SAT proves the optimal tour of 449 in 0.917 s. np-lab's 2-opt reaches 471 (4.9% above the optimum) and nearest neighbour 534 (18.9%), neither with a claim of optimality behind it.
+- Euclidean TSP, 50 cities: CP-SAT hits its 5 s limit at 542 and the table records no claim for it; 2-opt reaches 552. WalkSAT reports `unknown` rather than UNSAT on the unsatisfiable instances, because an incomplete search proves nothing.
 
-Read plainly: np-lab does not compete with MiniSat or OR-tools on speed, and the table does not pretend otherwise. What it adds is a comparison that says which answers are proofs, runs on instances you can regenerate, and takes every solver, including its own, through the same interface.
+Read plainly: np-lab does not compete with MiniSat or OR-tools on speed, and the table does not pretend otherwise. What it adds is a comparison that says what backs each answer, runs on instances you can regenerate, and takes every solver, including its own, through the same interface.
 
 ## What is missing
 
