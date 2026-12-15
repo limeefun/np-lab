@@ -10,9 +10,11 @@ SATSolution``; a TSP solver implements ``name``, ``max_size`` and
 solver is meant for (``None`` for no limit), so brute force can sit in the same
 table without being run past the size where it stops being usable.
 
-``proven`` is the honest column: a complete solver's answer is a proof, and a
-heuristic's is not. A model returned by an incomplete search is checked, so a
-satisfiable answer that verifies counts as proven even from WalkSAT.
+``evidence`` is the honest column: an answer can rest on a checked witness, on a
+solver's own verdict, or on nothing at all. Every model is checked against the
+formula, so a satisfiable answer is a witness whoever found it; an unsatisfiable
+answer is only the verdict of a complete solver, and np-lab exports no refutation
+and verifies none.
 """
 from __future__ import annotations
 
@@ -133,14 +135,20 @@ class BuiltinTSPSolver:
 
 @dataclass(frozen=True)
 class Row:
-    """One line of the results table."""
+    """One line of the results table.
+
+    ``evidence`` says what backs ``answer``: ``"witness verified"`` for a satisfiable
+    answer whose assignment the harness checked against the formula, ``"solver verdict"``
+    for an answer that is only the producing program's own claim, ``"none"`` for a
+    heuristic answer or for no answer at all.
+    """
 
     family: str
     size: int
     solver: str
     seconds: float
     answer: str
-    proven: bool
+    evidence: str
 
 
 def timed(solve: Callable[[], object]) -> tuple[object, float]:
@@ -165,6 +173,8 @@ def run_sat(family: str, clauses: Clauses, size: int, solvers: Sequence[SATSolve
         result, seconds = timed(partial(solver.solve, clauses))
         solution = _as_sat_solution(result)
         answer = "unknown" if solution.satisfiable is None else ("SAT" if solution.satisfiable else "UNSAT")
+        if solution.satisfiable is True and solution.model is not None and not check_sat(clauses, solution.model):
+            raise ValueError(f"{family} size {size}: {solver.name} returned a model that does not satisfy the formula")
         if solution.proven and answer != "unknown":
             if proven_answer is not None and answer != proven_answer:
                 raise ValueError(
@@ -172,7 +182,7 @@ def run_sat(family: str, clauses: Clauses, size: int, solvers: Sequence[SATSolve
                     f"but another proven solver says {proven_answer}"
                 )
             proven_answer = answer
-        rows.append(Row(family, size, solver.name, seconds, answer, solution.proven))
+        rows.append(Row(family, size, solver.name, seconds, answer, _sat_evidence(solution)))
     return rows
 
 
@@ -196,7 +206,8 @@ def run_tsp(family: str, matrix: Matrix, solvers: Sequence[TSPSolver]) -> list[R
                     f"but another proven solver proves {proven_cost}"
                 )
             proven_cost = answer
-        rows.append(Row(family, size, solver.name, seconds, answer, solution.proven_optimal))
+        evidence = "solver verdict" if solution.proven_optimal else "none"
+        rows.append(Row(family, size, solver.name, seconds, answer, evidence))
     return rows
 
 
@@ -210,6 +221,17 @@ def _as_tsp_solution(result: object) -> TSPSolution:
     if not isinstance(result, TSPSolution):
         raise TypeError(f"a TSP solver must return TSPSolution, got {type(result).__name__}")
     return result
+
+
+def _sat_evidence(solution: SATSolution) -> str:
+    """What backs a SAT answer: a checked model, a complete solver's verdict, or nothing."""
+    if solution.satisfiable is None:
+        return "none"
+    if solution.satisfiable is True and solution.model is not None:
+        return "witness verified"
+    if solution.proven:
+        return "solver verdict"
+    return "none"
 
 
 def machine_info() -> dict[str, str]:
@@ -233,10 +255,15 @@ def benchmark_header(info: dict[str, str] | None = None) -> str:
         "solver on one instance, timed with `time.perf_counter()`, so expect small variation "
         "between runs and larger differences on other hardware. Regenerate the table on your own "
         "machine with that command; `--quick` runs a small subset in a few seconds.\n\n"
-        '"Proven optimal" means the answer is a proof: a complete solver\'s SAT or UNSAT, an '
-        "exact search that reached the optimum, or a model checked against the formula. `no` "
-        "means a heuristic answer that may be bettered; `unknown` means an incomplete search ran "
-        "out of its budget without finding anything.\n"
+        '"Answer evidence" says what backs each answer, and it is not the same thing everywhere. '
+        "`witness verified` is a satisfiable answer whose assignment the harness checked against "
+        "the formula itself, so it is confirmed independently of the solver that found it. "
+        "`solver verdict` is the producing program's own claim, which np-lab does not check: for an "
+        "unsatisfiable answer a complete solver said so, and no refutation is exported or verified; "
+        "for a TSP cost the tour came either from an algorithm that is exact on that instance "
+        "(brute force, Held-Karp) or from CP-SAT reporting an optimal status before its time limit. "
+        "`none` means no claim at all: a heuristic tour that may be bettered, or `unknown` from an "
+        "incomplete search that ran out of its budget. np-lab implements no certificate checking.\n"
     )
 
 
@@ -248,13 +275,12 @@ def format_markdown(
     """Render rows as a Markdown table, optionally followed by extra notes."""
     del info  # kept for symmetry with benchmark_header; the header carries the machine facts
     lines = [
-        "| Instance family | Size | Solver | Time (s) | Answer | Proven optimal |",
+        "| Instance family | Size | Solver | Time (s) | Answer | Answer evidence |",
         "| --- | ---: | --- | ---: | ---: | :---: |",
     ]
     for row in rows:
-        proven = "yes" if row.proven else "no"
         lines.append(
-            f"| {row.family} | {row.size} | {row.solver} | {row.seconds:.3f} | {row.answer} | {proven} |"
+            f"| {row.family} | {row.size} | {row.solver} | {row.seconds:.3f} | {row.answer} | {row.evidence} |"
         )
     text = "\n".join(lines) + "\n"
     if extra:
