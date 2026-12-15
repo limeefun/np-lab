@@ -6,8 +6,10 @@ from nplab import (
     dpll,
     hamiltonian_cycle,
     is_independent_set,
+    is_vertex_cover,
     max_clique,
     max_independent_set,
+    random_graph,
     vertex_cover_brute_force,
 )
 from nplab.families import (
@@ -103,3 +105,46 @@ def test_petersen():
     assert len(max_independent_set(nv, e)) == 4
     assert len(max_clique(nv, e)) == 2
     assert hamiltonian_cycle(nv, e) is None
+
+
+def test_random_graph_is_deterministic_for_a_seed():
+    assert random_graph(12, 0.4, seed=3) == random_graph(12, 0.4, seed=3)
+
+
+def test_random_graph_differs_between_seeds():
+    assert random_graph(20, 0.4, seed=1) != random_graph(20, 0.4, seed=2)
+
+
+def test_random_graph_edge_cases():
+    assert random_graph(0, 0.5) == (0, [])
+    assert random_graph(6, 0.0) == (6, [])
+    n, edges = random_graph(6, 1.0)
+    assert n == 6 and len(edges) == 15
+
+
+def test_random_graph_edges_are_valid_pairs():
+    n, edges = random_graph(9, 0.5, seed=7)
+    assert all(0 <= u < v < n for u, v in edges)
+    assert len(set(edges)) == len(edges)
+
+
+def test_random_graph_edge_count_grows_with_p():
+    counts = [len(random_graph(30, p, seed=11)[1]) for p in (0.1, 0.3, 0.5, 0.7, 0.9)]
+    assert counts == sorted(counts) and counts[0] < counts[-1]
+
+
+def test_random_graph_rejects_bad_arguments():
+    with pytest.raises(ValueError):
+        random_graph(-1, 0.5)
+    for p in (-0.1, 1.5):
+        with pytest.raises(ValueError):
+            random_graph(5, p)
+
+
+def test_random_graph_solvers_agree():
+    n, edges = random_graph(7, 0.5, seed=5)
+    ind = max_independent_set(n, edges)
+    cover = vertex_cover_brute_force(n, edges)
+    assert is_independent_set(edges, ind)
+    assert is_vertex_cover(edges, cover)
+    assert len(ind) + len(cover) == n  # the complement of an independent set is a cover
