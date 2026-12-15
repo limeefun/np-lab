@@ -3,6 +3,7 @@ import random
 import pytest
 
 from nplab import (
+    is_valid_knapsack,
     is_valid_subset,
     knapsack_brute_force,
     knapsack_dp,
@@ -86,3 +87,38 @@ def test_knapsack_edge_cases():
     assert knapsack_brute_force([(5, 9)], 4) == (0, [])
     assert knapsack_greedy([(5, 9)], 4) == (0, [])
     assert knapsack_dp([(3, 5)], 3) == (5, [0])
+
+
+def test_is_valid_knapsack_accepts_a_feasible_selection():
+    items = [(5, 10), (4, 40), (6, 30)]
+    assert is_valid_knapsack(items, 10, [0, 1])
+    assert is_valid_knapsack(items, 9, [1])
+    assert is_valid_knapsack(items, 100, [0, 1, 2])
+
+
+def test_is_valid_knapsack_accepts_the_empty_selection():
+    assert is_valid_knapsack([(5, 10)], 0, [])
+    assert is_valid_knapsack([], 0, [])
+
+
+@pytest.mark.parametrize("chosen", [[0, 0], [1, 1, 0], [-1], [3], [0, 3], [5]])
+def test_is_valid_knapsack_rejects_duplicate_or_out_of_range_indices(chosen):
+    items = [(5, 10), (4, 40), (6, 30)]
+    assert not is_valid_knapsack(items, 100, chosen)
+
+
+def test_is_valid_knapsack_rejects_a_selection_over_capacity():
+    items = [(5, 10), (4, 40), (6, 30)]
+    assert is_valid_knapsack(items, 9, [0, 1])
+    assert not is_valid_knapsack(items, 8, [0, 1])
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_is_valid_knapsack_accepts_every_solver_answer(seed):
+    rng = random.Random(seed)
+    items = [(rng.randint(1, 12), rng.randint(1, 30)) for _ in range(rng.randint(0, 11))]
+    cap = rng.randint(0, 40)
+    for solver in (knapsack_brute_force, knapsack_dp, knapsack_greedy):
+        value, chosen = solver(items, cap)
+        assert is_valid_knapsack(items, cap, chosen)
+        assert sum(items[i][1] for i in chosen) == value
