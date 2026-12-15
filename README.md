@@ -8,7 +8,7 @@ A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knaps
 
 New and small: [IMPACT.md](IMPACT.md) records what the project has measured so far, including what it has not achieved.
 
-Install: `pip install np-hard-lab` (the import name is `nplab`; the name `np-lab` is blocked on PyPI because it is too similar to an existing project).
+Install: `pip install np-hard-lab` (the import name is `nplab`; the name `np-lab` is blocked on PyPI because it is too similar to an existing project). `pip install "np-hard-lab[adapters]"` adds the optional PySAT and OR-tools adapters used for the published comparison.
 
 ## P vs NP in one minute
 
@@ -55,6 +55,54 @@ Reductions between problems (vertex cover <-> independent set, 3-SAT -> independ
 ## Structured instance families
 
 `nplab.families` has instances with provable answers, which behave unlike random ones: `pigeonhole(h)` (always UNSAT, hard for resolution-based solvers), `xor_chain(n)`, `planted_ksat(n, m)` (SAT by construction), and path, cycle, complete, complete bipartite, grid and Petersen graphs with known chromatic number, independence number and Hamiltonicity. `random_graph(n, p, seed)` covers the other case: G(n, p) instances with no known answer, deterministic for a given seed, for experiments and for cross-checking solvers against each other. `python benchmarks/families_benchmark.py` cross-checks every solver on them. Honest note: `cdcl` is a pure-Python CDCL (watched literals, Luby restarts, LBD-based clause deletion). It is complete and cross-checked against brute force and `dpll`, but it is still exponential in the worst case (pigeonhole needs exponentially long resolution proofs) and far slower than compiled solvers such as MiniSat or CaDiCaL.
+
+## Interoperability: DIMACS CNF and TSPLIB
+
+Instances are not locked inside the package. `read_dimacs_cnf` / `write_dimacs_cnf`
+read and write DIMACS CNF from a path or an open file; `read_tsplib` /
+`write_tsplib` and `TSPLIBInstance` read and write TSPLIB (`EUC_2D`, `CEIL_2D`,
+and `EXPLICIT` as `FULL_MATRIX`, `LOWER_DIAG_ROW` or `UPPER_ROW`). Both round-trip
+without loss, and a parse error names the file and the line.
+
+```python
+from nplab import TSPLIBInstance, dpll, read_dimacs_cnf, read_tsplib, tsp_held_karp, write_dimacs_cnf
+
+clauses = read_dimacs_cnf("instance.cnf")            # from another SAT tool
+write_dimacs_cnf(clauses, "copy.cnf")                # back out again
+dpll(clauses)
+
+instance = read_tsplib("berlin52.tsp")               # from TSPLIB
+tsp_held_karp(instance.distance_matrix())            # every TSP solver takes the matrix
+write_tsplib(TSPLIBInstance.from_matrix([[0, 1], [1, 0]]), "two-cities.tsp")
+```
+
+Unsupported TSPLIB types (`GEO`, `ATT`, sparse explicit formats) raise instead of
+guessing a distance function. [docs/interop.md](docs/interop.md) shows a real
+round trip for each format.
+
+## Comparing against the solvers people already use
+
+`nplab.adapters` wraps PySAT (SAT) and OR-tools CP-SAT (TSP) behind the same
+interface np-lab's own solvers use, so the benchmark harness times them on equal
+terms. Neither library is vendored: install them with
+`pip install "np-hard-lab[adapters]"`, and a missing dependency raises
+`MissingDependency` naming the install command instead of failing somewhere deep
+in an import.
+
+```python
+from nplab.adapters import ORToolsTSPSolver, PySATSolver
+
+PySATSolver("minisat22").solve(clauses)          # SATSolution(satisfiable, model, proven)
+ORToolsTSPSolver(time_limit=10).solve(matrix)    # TSPSolution(cost, tour, proven_optimal)
+```
+
+The published comparison, with every cell reproducible by one command, is
+[docs/benchmarks.md](docs/benchmarks.md): np-lab's solvers against MiniSat 2.2,
+Glucose 4 and CP-SAT on random 3-SAT, pigeonhole and Euclidean TSP instances,
+with a column that says whether each answer is a proof or a heuristic guess.
+Headline from that table: on pigeonhole PHP(8,7) np-lab's pure-Python DPLL takes
+0.19 s against MiniSat's 0.02 s, and on a 50-city Euclidean tour 2-opt lands
+about 2% above the best tour CP-SAT can find.
 
 ## Examples
 
@@ -169,9 +217,10 @@ python benchmarks/run.py       # regenerates the charts in docs/
 python benchmarks/families_benchmark.py   # structured SAT families, cross-checked
 python benchmarks/verify.py    # backtest: exact solvers agree, solutions are valid, heuristics stay in bounds
 python benchmarks/ai_benchmark.py   # learned components vs classical baselines (add --quick for a fast run)
+python benchmarks/bench.py     # regenerates docs/benchmarks.md: instances, solvers, times, proofs (--quick for a few seconds)
 ```
 
-CI runs all of this on Python 3.10, 3.11, 3.12 and 3.13.
+CI runs all of this on Python 3.10, 3.11, 3.12 and 3.13, plus a separate job on 3.12 that installs the optional adapters and runs their tests.
 
 `benchmarks/verify.py` runs every solver on hundreds of random instances and fails if exact solvers disagree, a returned solution is invalid, a heuristic beats the true optimum, a proven approximation bound (2x for vertex cover, 1/2 for knapsack greedy, ln(n)+1 for set cover greedy) is broken, or the 3-SAT to independent set reduction changes the answer. It also runs in CI. On 100 instances per problem, nearest neighbor averages about 6% above optimal on small random TSP, and 2-opt about 0.1%. These are small instances, so treat them as sanity checks, not a study.
 
@@ -193,7 +242,7 @@ pre-commit install            # ruff, mypy and hygiene hooks on each commit
 python -m build && twine check dist/*   # packaging check; published on PyPI as `np-hard-lab`
 ```
 
-CI runs lint, types, tests with coverage (the summary appears on each run's page), the benchmarks and a package build on Python 3.10 to 3.13.
+CI runs lint, types, tests with coverage (the summary appears on each run's page), the benchmarks and a package build on Python 3.10 to 3.13, and the adapter tests on 3.12.
 
 ## Contributing
 
