@@ -49,7 +49,9 @@ what to read into (and out of) their running times.
 
 Same pattern: O(2^n) brute force, pseudo-polynomial O(n * capacity) DP, and a
 greedy 1/2-approximation (best of ratio-order packing and the single best
-item). The greedy bound is proven, and the tests enforce it.
+item). The greedy bound is proven, and the tests enforce it. `is_valid_knapsack`
+checks an answer the way the other families do: the indices must be distinct,
+in range, and fit the capacity.
 
 ## Graph problems (`nplab.graph`)
 
