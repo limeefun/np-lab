@@ -101,7 +101,8 @@ ORToolsTSPSolver(time_limit=10).solve(matrix)    # TSPSolution(cost, tour, prove
 The published comparison, with every cell reproducible by one command, is
 [docs/benchmarks.md](docs/benchmarks.md): np-lab's solvers against MiniSat 2.2,
 Glucose 4 and CP-SAT on random 3-SAT, pigeonhole and Euclidean TSP instances,
-with a column that says whether each answer is a proof or a heuristic guess.
+with a column that says what backs each answer: a checked satisfying
+assignment, a solver's own verdict, or nothing.
 Headline from that table: on pigeonhole PHP(8,7) np-lab's pure-Python DPLL takes
 0.19 s against MiniSat's 0.02 s, and on a 50-city Euclidean tour 2-opt lands
 about 2% above the best tour CP-SAT can find.
