@@ -1,5 +1,6 @@
 """np-lab: small, tested solvers for classic NP-hard problems."""
 from .cdcl import cdcl
+from .dimacs import dumps_dimacs_cnf, loads_dimacs_cnf, read_dimacs_cnf, write_dimacs_cnf
 from .families import random_graph
 from .graph import (
     chromatic_number,
@@ -63,10 +64,12 @@ from .tsp import (
     tsp_nearest_neighbor,
     tsp_two_opt,
 )
+from .tsplib import TSPLIBInstance, dumps_tsplib, read_tsplib, write_tsplib
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 __all__ = [
+    "TSPLIBInstance",
     "brute_force_sat",
     "cdcl",
     "check_sat",
@@ -76,6 +79,8 @@ __all__ = [
     "cover_iff_independent",
     "dpll",
     "dpll_basic",
+    "dumps_dimacs_cnf",
+    "dumps_tsplib",
     "graph_coloring",
     "greedy_approx_bound",
     "hamiltonian_cycle",
@@ -91,6 +96,7 @@ __all__ = [
     "knapsack_brute_force",
     "knapsack_dp",
     "knapsack_greedy",
+    "loads_dimacs_cnf",
     "max_clique",
     "max_clique_brute_force",
     "max_independent_set",
@@ -100,6 +106,8 @@ __all__ = [
     "random_euclidean",
     "random_graph",
     "random_ksat",
+    "read_dimacs_cnf",
+    "read_tsplib",
     "sat3_to_independent_set",
     "set_cover_brute_force",
     "set_cover_greedy",
@@ -117,4 +125,6 @@ __all__ = [
     "vertex_cover_brute_force",
     "vertex_cover_complement",
     "walksat",
+    "write_dimacs_cnf",
+    "write_tsplib",
 ]
