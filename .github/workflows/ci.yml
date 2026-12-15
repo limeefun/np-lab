@@ -24,7 +24,23 @@ jobs:
       - run: python benchmarks/verify.py --instances 100
       - run: python benchmarks/ai_benchmark.py --quick
       - run: python benchmarks/families_benchmark.py --quick
+      - name: Benchmark harness smoke test
+        run: python benchmarks/bench.py --quick > /dev/null
       - name: Build and check the package
         run: |
           python -m build
           python -m twine check dist/*
+  adapters:
+    # The optional PySAT and OR-tools adapters, on one Python version: OR-tools
+    # publishes no 3.13 wheel yet, and the adapters are optional everywhere.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest pytest-cov
+      - run: pip install -e ".[adapters]"
+      - run: python -m pytest tests/test_adapters.py tests/test_benchmark.py -q
+      - name: Check both adapters import
+        run: python -c "from nplab.adapters import PySATSolver, ORToolsTSPSolver; print(PySATSolver('minisat22').name, ORToolsTSPSolver().name)"
