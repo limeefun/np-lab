@@ -16,6 +16,7 @@ from nplab import (
     is_independent_set,
     is_proper_coloring,
     is_set_cover,
+    is_valid_knapsack,
     is_valid_subset,
     is_valid_tour,
     is_vertex_cover,
@@ -180,10 +181,13 @@ def test_knapsack_exact_agree_and_greedy_bound(inst):
     items, cap = inst
     vb, ib = knapsack_brute_force(items, cap)
     vd, idp = knapsack_dp(items, cap)
-    assert vb == vd and ib == idp
+    assert vb == vd
+    # the two exact solvers may return different optimal item sets, so check the
+    # sets are feasible instead of identical
+    assert is_valid_knapsack(items, cap, ib) and is_valid_knapsack(items, cap, idp)
     vg, ig = knapsack_greedy(items, cap)
     assert vg * 2 >= vb  # proven 1/2-approximation
-    assert sum(items[i][0] for i in ig) <= cap
+    assert is_valid_knapsack(items, cap, ig)
 
 
 # ---- graphs ----
