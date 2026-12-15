@@ -16,6 +16,24 @@ def _validate(items: Sequence[Item], capacity: int) -> None:
             raise ValueError("item weights and values must be non-negative")
 
 
+def is_valid_knapsack(items: Sequence[Item], capacity: int, chosen: Sequence[int]) -> bool:
+    """True iff `chosen` is a feasible 0/1 selection: the indices are distinct,
+    each one is in range, and the total weight of the chosen items is at most
+    `capacity`.
+
+    This checks feasibility, not optimality: a feasible selection is valid even
+    when it is not the best one, so callers comparing solvers should check the
+    value separately."""
+    seen: set[int] = set()
+    weight = 0
+    for i in chosen:
+        if not 0 <= i < len(items) or i in seen:
+            return False
+        seen.add(i)
+        weight += items[i][0]
+    return weight <= capacity
+
+
 def knapsack_brute_force(items: Sequence[Item], capacity: int) -> tuple[int, list[int]]:
     """O(2^n) exact."""
     _validate(items, capacity)
