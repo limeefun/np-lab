@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.8.0 (2026-12-15)
+
+- Interoperability. `nplab.read_dimacs_cnf` / `write_dimacs_cnf` (and the text
+  pair `loads_dimacs_cnf` / `dumps_dimacs_cnf`) read and write DIMACS CNF from a
+  path or an open file, so a formula can be handed to another SAT tool and read
+  back unchanged. Parse errors name the file as well as the line.
+- `nplab.read_tsplib` / `write_tsplib` and `nplab.TSPLIBInstance` read and write
+  TSPLIB: `EUC_2D` and `CEIL_2D` coordinates with TSPLIB's own rounding, and
+  `EXPLICIT` weights as `FULL_MATRIX`, `LOWER_DIAG_ROW` or `UPPER_ROW`. A
+  symmetric matrix is written as `TYPE: TSP`, an asymmetric one as `TYPE: ATSP`.
+  `TSPLIBInstance.distance_matrix()` feeds every TSP solver in the package.
+  Unsupported TSPLIB types raise instead of guessing a distance function.
+- `nplab.adapters`: optional PySAT (`PySATSolver`) and OR-tools CP-SAT
+  (`ORToolsTSPSolver`) adapters behind the same interface np-lab's own solvers
+  use. Neither library is vendored or copied; a missing dependency raises
+  `MissingDependency` with the install command, and `pip install
+  np-hard-lab[adapters]` installs both. The OR-tools adapter refuses fractional
+  distance matrices rather than rounding them, because rounding would change
+  the instance and any optimality claim with it.
+- `nplab.benchmark`: the harness behind the published table. It wraps every
+  solver, np-lab's own and the adapters, in one interface, times each on the
+  same instance, and records whether the answer was proven; two proven solvers
+  that disagree raise instead of producing a row.
+- `benchmarks/bench.py` regenerates `docs/benchmarks.md` in one command, with
+  the machine and Python version recorded and `--quick` for a few-second run in
+  CI. The first published table compares np-lab's solvers with MiniSat 2.2,
+  Glucose 4 and OR-tools CP-SAT on SAT and TSP instances.
+- `docs/interop.md`: a real round trip for each format, and what is not
+  supported. `examples/04_interop.py` runs both round trips and is run by the
+  test suite.
+- CI: a separate job installs the adapters on Python 3.12 and runs their tests,
+  and the main job runs `benchmarks/bench.py --quick` so the harness cannot
+  break silently.
+
 ## 0.7.0 (2026-12-15)
 
 - Command line: `python -m nplab` now reaches every problem family. New
