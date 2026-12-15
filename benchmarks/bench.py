@@ -1,4 +1,4 @@
-"""Regenerate docs/benchmarks.md: one table of instances, solvers, times and proofs.
+"""Regenerate docs/benchmarks.md: one table of instances, solvers, times and what backs each answer.
 
     python benchmarks/bench.py             # full table, writes docs/benchmarks.md
     python benchmarks/bench.py --stdout    # print the table instead of writing it
