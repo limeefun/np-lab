@@ -54,7 +54,7 @@ Reductions between problems (vertex cover <-> independent set, 3-SAT -> independ
 
 ## Structured instance families
 
-`nplab.families` has instances with provable answers, which behave unlike random ones: `pigeonhole(h)` (always UNSAT, hard for resolution-based solvers), `xor_chain(n)`, `planted_ksat(n, m)` (SAT by construction), and path, cycle, complete, complete bipartite, grid and Petersen graphs with known chromatic number, independence number and Hamiltonicity. `python benchmarks/families_benchmark.py` cross-checks every solver on them. Honest note: `cdcl` is a pure-Python CDCL (watched literals, Luby restarts, LBD-based clause deletion). It is complete and cross-checked against brute force and `dpll`, but it is still exponential in the worst case (pigeonhole needs exponentially long resolution proofs) and far slower than compiled solvers such as MiniSat or CaDiCaL.
+`nplab.families` has instances with provable answers, which behave unlike random ones: `pigeonhole(h)` (always UNSAT, hard for resolution-based solvers), `xor_chain(n)`, `planted_ksat(n, m)` (SAT by construction), and path, cycle, complete, complete bipartite, grid and Petersen graphs with known chromatic number, independence number and Hamiltonicity. `random_graph(n, p, seed)` covers the other case: G(n, p) instances with no known answer, deterministic for a given seed, for experiments and for cross-checking solvers against each other. `python benchmarks/families_benchmark.py` cross-checks every solver on them. Honest note: `cdcl` is a pure-Python CDCL (watched literals, Luby restarts, LBD-based clause deletion). It is complete and cross-checked against brute force and `dpll`, but it is still exponential in the worst case (pigeonhole needs exponentially long resolution proofs) and far slower than compiled solvers such as MiniSat or CaDiCaL.
 
 ## Examples
 
@@ -140,7 +140,18 @@ Command line:
 python -m nplab sat problem.cnf              # DPLL on a DIMACS file (add --local-search for WalkSAT)
 python -m nplab tsp --n 12 --seed 3          # nearest neighbor vs 2-opt vs optimal
 python -m nplab subset-sum 3 34 4 12 5 2 --target 9
+python -m nplab knapsack --capacity 10 5:10 4:40 6:30        # items are weight:value
+python -m nplab vertex-cover --n 4 --edges "0-1,1-2,2-3,3-0" # minimum vertex cover
+python -m nplab independent-set --n 5 --edges "0-1,1-2,2-3"  # maximum independent set
+python -m nplab clique --n 4 --edges "0-1,1-2,2-0" --k 3     # is there a triangle?
+python -m nplab coloring --n 4 --edges "0-1,1-2,2-3,3-0" --k 2
+python -m nplab hamiltonian --n 4 --edges "0-1,1-2,2-3,3-0"
+python -m nplab set-cover --universe 3 --subset "0,1" --subset "1,2" --subset "2"
+python -m nplab reductions sat3-is problem.cnf               # 3-SAT instance as an independent set instance
+python -m nplab --version
 ```
+
+Every subcommand exits 0 when it found a solution and 1 when there is none (`sat` and `subset-sum` already did; `--k` turns `vertex-cover`, `independent-set` and `clique` into decision questions). A malformed or unreadable input prints one `error: ...` line and exits 2.
 
 Requires Python 3.10+ (the tested CI matrix: 3.10 to 3.13).
 
