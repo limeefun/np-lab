@@ -114,3 +114,18 @@ def petersen_graph() -> tuple[int, Edges]:
     spokes = [(i, i + 5) for i in range(5)]
     inner = [(5 + i, 5 + (i + 2) % 5) for i in range(5)]
     return 10, outer + spokes + inner
+
+
+def random_graph(n: int, p: float, seed: int = 0) -> tuple[int, Edges]:
+    """G(n, p): n vertices, and each of the C(n, 2) possible edges present with
+    probability p, drawn independently. Deterministic for a given seed.
+
+    Unlike the named families above this graph has no known answer, so use it
+    for experiments and cross-checks between solvers, not as ground truth.
+    p = 0 gives the empty graph, p = 1 the complete graph."""
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    if not 0.0 <= p <= 1.0:
+        raise ValueError("p must be between 0 and 1")
+    rng = random.Random(seed)
+    return n, [(u, v) for u, v in combinations(range(n), 2) if rng.random() < p]
