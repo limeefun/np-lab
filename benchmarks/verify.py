@@ -7,7 +7,6 @@ Usage: python benchmarks/verify.py [--instances N]"""
 import argparse
 import random
 import sys
-from itertools import combinations
 
 from nplab import (
     brute_force_sat,
@@ -24,6 +23,7 @@ from nplab import (
     is_independent_set,
     is_proper_coloring,
     is_set_cover,
+    is_valid_knapsack,
     is_valid_subset,
     is_valid_tour,
     is_vertex_cover,
@@ -36,6 +36,7 @@ from nplab import (
     max_independent_set_brute_force,
     mst_lower_bound,
     random_euclidean,
+    random_graph,
     random_ksat,
     sat3_to_independent_set,
     set_cover_brute_force,
@@ -121,10 +122,14 @@ def main():
         rng = random.Random(s)
         items = [(rng.randint(1, 12), rng.randint(1, 30)) for _ in range(rng.randint(0, 11))]
         cap = rng.randint(0, 40)
-        vb, vd = knapsack_brute_force(items, cap)[0], knapsack_dp(items, cap)[0]
+        vb, ib = knapsack_brute_force(items, cap)
+        vd, idp = knapsack_dp(items, cap)
         check("knap agree", vb == vd, f"seed {s}")
-        g = knapsack_greedy(items, cap)[0]
+        check("knap brute force valid", is_valid_knapsack(items, cap, ib), f"seed {s}")
+        check("knap dp valid", is_valid_knapsack(items, cap, idp), f"seed {s}")
+        g, ig = knapsack_greedy(items, cap)
         check("knap greedy bound", 2 * g >= vd, f"seed {s}")
+        check("knap greedy valid", is_valid_knapsack(items, cap, ig), f"seed {s}")
         if vd:
             worst = min(worst, g / vd)
     rows.append(("Knapsack", N, f"greedy worst ratio {worst:.3f} (proven bound 0.5)"))
@@ -133,7 +138,7 @@ def main():
     for s in range(N):
         rng = random.Random(s)
         n = rng.randint(1, 9)
-        edges = [e for e in combinations(range(n), 2) if rng.random() < 0.4]
+        edges = random_graph(n, 0.4, seed=s)[1]
         opt, ap2 = vertex_cover_brute_force(n, edges), vertex_cover_2approx(n, edges)
         check("vc valid", is_vertex_cover(edges, opt) and is_vertex_cover(edges, ap2), f"seed {s}")
         check("vc bound", len(opt) <= len(ap2) <= 2 * len(opt), f"seed {s}")
@@ -148,7 +153,7 @@ def main():
     for s in range(N):
         rng = random.Random(s)
         n = rng.randint(0, 10)
-        edges = [e for e in combinations(range(n), 2) if rng.random() < 0.45]
+        edges = random_graph(n, 0.45, seed=s)[1]
         a, b = max_independent_set(n, edges), max_independent_set_brute_force(n, edges)
         check("indep agree", len(a) == len(b), f"seed {s}")
         check("indep valid", is_independent_set(edges, a), f"seed {s}")
