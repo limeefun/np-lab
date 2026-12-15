@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.7.0 (2026-12-15)
+
+- Command line: `python -m nplab` now reaches every problem family. New
+  subcommands `knapsack --capacity C 5:10 4:40`, `vertex-cover`,
+  `independent-set`, `clique`, `coloring` and `hamiltonian` (`--n N`,
+  `--edges "0-1,1-2"`), `set-cover --universe U --subset "0,1"`,
+  `reductions sat3-is FILE` and `--version`. The three existing subcommands
+  and their exit codes are unchanged: 0 when a solution was found, 1 when
+  there is none. `--k` asks the decision question on the three optimization
+  subcommands.
+- `parse_dimacs` validates the `p cnf` header against the declared clause and
+  variable counts, rejects a clause with no terminating `0`, and names the
+  offending line in its `ValueError`. Files with no header parse as before.
+  Contributed by @jwalith4418-Mj in #6.
+- Every subcommand prints one `error: ...` line and exits 2 on a malformed or
+  unreadable input instead of dying with a traceback.
+- `nplab.is_valid_knapsack`: a knapsack answer is valid when its indices are
+  distinct, in range, and fit the capacity, matching `is_valid_subset`,
+  `is_valid_tour` and the graph validators. `benchmarks/verify.py` now checks
+  the item sets, not only the values.
+- `nplab.random_graph(n, p, seed)`: G(n, p) instances, deterministic for a
+  given seed. `benchmarks/verify.py` uses it instead of two copy-pasted inline
+  generators.
+- Fixed a property test that asserted the brute-force and DP knapsack solvers
+  return the same item set. They can return different optimal sets, so the
+  test now checks that both are feasible.
+
 ## 0.6.0 (2026-12-03)
 
 - `nplab.cdcl` rewritten: two-watched-literal propagation, Luby restarts,
