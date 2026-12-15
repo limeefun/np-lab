@@ -238,7 +238,7 @@ nearest neighbour: 22 [0, 1, 3, 2, 4, 0]
 
 `tsp_held_karp` is exact: it is the dynamic program over subsets, O(n^2 2^n), and it proves the 18 is optimal. `tsp_nearest_neighbor` is the greedy tour and lands 4 above the best one. `tsp_two_opt` improves a tour by reversing segments, and here it recovers the optimal tour from the greedy one.
 
-Note what the last line does and does not tell you. The 2-opt answer happens to be optimal, and 2-opt has no way of knowing that; on a larger instance it would return a good tour with no proof attached. That distinction is the reason the benchmark table below has a "proven" column.
+Note what the last line does and does not tell you. The 2-opt answer happens to be optimal, and 2-opt has no way of knowing that; on a larger instance it would return a good tour with no proof attached. That distinction is the reason the benchmark table below has an "Answer evidence" column.
 
 Supported TSPLIB is `TYPE: TSP` and `TYPE: ATSP`, `EDGE_WEIGHT_TYPE: EUC_2D`, `CEIL_2D` and `EXPLICIT`, with `FULL_MATRIX`, `LOWER_DIAG_ROW` and `UPPER_ROW`. `GEO`, `ATT`, `EUC_3D` and the sparse explicit formats raise `ValueError` naming what is supported, rather than guessing a distance function and silently changing the instance.
 
@@ -272,28 +272,28 @@ print(format_markdown(run_tsp("Euclidean TSP (n=10, seed 0)", random_euclidean(1
 Output:
 
 ```text
-| Instance family | Size | Solver | Time (s) | Answer | Proven optimal |
+| Instance family | Size | Solver | Time (s) | Answer | Answer evidence |
 | --- | ---: | --- | ---: | ---: | :---: |
-| random 3-SAT (n=20, m=86) | 20 | brute-force | 0.718 | SAT | yes |
-| random 3-SAT (n=20, m=86) | 20 | dpll | 0.001 | SAT | yes |
-| random 3-SAT (n=20, m=86) | 20 | cdcl | 0.000 | SAT | yes |
-| random 3-SAT (n=20, m=86) | 20 | walksat | 0.001 | SAT | yes |
+| random 3-SAT (n=20, m=86) | 20 | brute-force | 0.718 | SAT | witness verified |
+| random 3-SAT (n=20, m=86) | 20 | dpll | 0.001 | SAT | witness verified |
+| random 3-SAT (n=20, m=86) | 20 | cdcl | 0.000 | SAT | witness verified |
+| random 3-SAT (n=20, m=86) | 20 | walksat | 0.001 | SAT | witness verified |
 
-| Instance family | Size | Solver | Time (s) | Answer | Proven optimal |
+| Instance family | Size | Solver | Time (s) | Answer | Answer evidence |
 | --- | ---: | --- | ---: | ---: | :---: |
-| Euclidean TSP (n=10, seed 0) | 10 | brute-force | 0.310 | 239 | yes |
-| Euclidean TSP (n=10, seed 0) | 10 | held-karp | 0.014 | 239 | yes |
-| Euclidean TSP (n=10, seed 0) | 10 | nearest-neighbour | 0.000 | 268 | no |
-| Euclidean TSP (n=10, seed 0) | 10 | 2-opt | 0.000 | 239 | no |
+| Euclidean TSP (n=10, seed 0) | 10 | brute-force | 0.310 | 239 | solver verdict |
+| Euclidean TSP (n=10, seed 0) | 10 | held-karp | 0.014 | 239 | solver verdict |
+| Euclidean TSP (n=10, seed 0) | 10 | nearest-neighbour | 0.000 | 268 | none |
+| Euclidean TSP (n=10, seed 0) | 10 | 2-opt | 0.000 | 239 | none |
 ```
 
-Two columns carry the meaning. **Answer** is what the solver returned. **Proven optimal** says whether that answer is a proof: yes means the solver established it, no means a heuristic guess that a better answer could replace.
+Two columns carry the meaning. **Answer** is what the solver returned. **Answer evidence** says what backs it: `witness verified` means the assignment was checked against the formula, `solver verdict` means a complete solver or an exact algorithm claimed it and np-lab did not check the claim, and `none` means a heuristic guess that a better answer could replace.
 
 Three things to notice in the table:
 
 - Brute force and DPLL agree, and their times are far apart. Same answer, different cost.
-- WalkSAT is marked `yes` even though it is incomplete. It found a model, the harness checked that model against the formula, and a checked model is a proof of satisfiability no matter which solver produced it.
-- The 2-opt tour costs the same as the optimum and is still marked `no`, because 2-opt cannot prove it. On the 10-city instance it got lucky; the table reports what each solver knows, not what turned out to be true.
+- WalkSAT is marked `witness verified` even though it is incomplete. It found a model, the harness checked that model against the formula, and a checked model settles satisfiability no matter which solver produced it.
+- The 2-opt tour costs the same as the optimum and is still marked `none`, because 2-opt makes no claim it can back. On the 10-city instance it got lucky; the table reports what each solver knows, not what turned out to be true.
 
 That last column is why the harness exists. A table of times alone would let a fast heuristic look like a solver, and a table of costs alone would let an unproven tour look optimal.
 
