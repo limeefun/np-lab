@@ -99,7 +99,7 @@ def test_run_sat_times_each_solver_and_records_the_columns():
     assert [row.solver for row in rows] == ["dpll", "cdcl"]
     assert all(row.family == "random 3-SAT" and row.size == 10 for row in rows)
     assert all(row.seconds >= 0 for row in rows)
-    assert all(row.answer in ("SAT", "UNSAT") and row.proven for row in rows)
+    assert all(row.evidence == "witness verified" for row in rows)
 
 
 def test_run_sat_skips_a_solver_above_its_size_limit():
@@ -141,7 +141,7 @@ def test_run_tsp_records_the_optimum_and_the_heuristic():
     ]
     rows = run_tsp("euclidean", matrix, solvers)
     assert [row.solver for row in rows] == ["held-karp", "nearest"]
-    assert rows[0].proven is True and rows[1].proven is False
+    assert rows[0].evidence == "solver verdict" and rows[1].evidence == "none"
     assert float(rows[1].answer) >= float(rows[0].answer)
 
 
@@ -195,18 +195,18 @@ def test_benchmark_header_states_the_caveat():
 
 def test_format_markdown_renders_every_row():
     rows = [
-        Row("random 3-SAT", 20, "dpll", 0.0012, "SAT", True),
-        Row("euclidean", 10, "nearest", 0.0, "268", False),
+        Row("random 3-SAT", 20, "dpll", 0.0012, "SAT", "witness verified"),
+        Row("euclidean", 10, "nearest", 0.0, "268", "none"),
     ]
     text = format_markdown(rows, extra={"Note": "a note"})
-    assert "| Instance family | Size | Solver | Time (s) | Answer | Proven optimal |" in text
-    assert "| random 3-SAT | 20 | dpll | 0.001 | SAT | yes |" in text
-    assert "| euclidean | 10 | nearest | 0.000 | 268 | no |" in text
+    assert "| Instance family | Size | Solver | Time (s) | Answer | Answer evidence |" in text
+    assert "| random 3-SAT | 20 | dpll | 0.001 | SAT | witness verified |" in text
+    assert "| euclidean | 10 | nearest | 0.000 | 268 | none |" in text
     assert "**Note**: a note" in text
 
 
 def test_format_markdown_without_notes():
-    assert format_markdown([Row("f", 1, "s", 0.0, "1", True)]).count("\n") == 3
+    assert format_markdown([Row("f", 1, "s", 0.0, "1", "solver verdict")]).count("\n") == 3
 
 
 def test_run_tsp_skips_a_solver_above_its_size_limit():
